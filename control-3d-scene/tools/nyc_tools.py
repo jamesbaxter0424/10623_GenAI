@@ -1,6 +1,6 @@
 """NYC baseline helpers.
 
-  python tools/nyc_tools.py subset --root DATA --out DATA/test_subset.json
+  python tools/nyc_tools.py subset --root DATA --out DATA/test_subset.json [--split val]
       fixed random order of the clean test windows (seed 0); every model and the
       evaluation use the first n of this list.
   python tools/nyc_tools.py check --root DATA --out DIR [--n 8]
@@ -81,5 +81,6 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True)
     p.add_argument("--n", type=int, default=8)
     p.add_argument("--min_cells", type=int, default=20)
+    p.add_argument("--split", default="test")
     a = p.parse_args()
-    make_subset(a.root, a.out) if a.cmd == "subset" else check(a.root, a.out, a.n, min_cells=a.min_cells)
+    make_subset(a.root, a.out, a.split) if a.cmd == "subset" else check(a.root, a.out, a.n, min_cells=a.min_cells)

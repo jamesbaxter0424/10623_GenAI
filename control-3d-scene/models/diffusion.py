@@ -173,10 +173,23 @@ class ConditionalDiffusion(torch.nn.Module):
 
         return loss.sum() / (spatial[0] * spatial[1])
 
+    def p_pred_guided(self, log_x, t, cond, cond_null, guidance):
+        """Classifier-free guidance on the x0 prediction: logits = null + w * (cond - null),
+        both from one batched call of the denoiser. w = 1 is the plain conditional model."""
+        b = log_x.size(0)
+        x_t = log_onehot_to_index(log_x)
+        out = self.denoise_fn(torch.cat([x_t, x_t]), torch.cat([cond, cond_null]), torch.cat([t, t]))
+        lc, lu = F.log_softmax(out[:b], dim=1), F.log_softmax(out[b:], dim=1)
+        log_x0_recon = F.log_softmax(lu + guidance * (lc - lu), dim=1)
+        return self.q_posterior(log_x0_recon, log_x, t), log_x0_recon
+
     @torch.no_grad()
-    def sample(self, cond, num_steps=None, x_known=None, mask=None):
+    def sample(self, cond, num_steps=None, x_known=None, mask=None, cond_null=None, guidance=1.0):
         """x_known, mask (change 3, optional): the real map [B, *spatial] and the cells to
-        generate; cells outside the mask are reset to the real map at every step."""
+        generate; cells outside the mask are reset to the real map at every step.
+        cond_null, guidance (optional): classifier-free guidance against the condition with the
+        graph part dropped; guidance 1.0 (or no cond_null) is exactly the original sampler."""
+        guided = cond_null is not None and guidance != 1.0
         device = self.log_alpha.device
         b = cond.size(0)
         spatial = cond.size()[2:]
@@ -190,7 +203,10 @@ class ConditionalDiffusion(torch.nn.Module):
             log_z = torch.where(m, log_z, log_known)
         for i in reversed(range(num_steps)):
             t = torch.full((b,), i, device=device, dtype=torch.long)
-            log_model_prob, _ = self.p_pred(log_z, t, cond)
+            if guided:
+                log_model_prob, _ = self.p_pred_guided(log_z, t, cond, cond_null, guidance)
+            else:
+                log_model_prob, _ = self.p_pred(log_z, t, cond)
             log_z = self.log_sample_categorical(log_model_prob)
             if mask is not None:
                 log_z = torch.where(m, log_z, log_known)

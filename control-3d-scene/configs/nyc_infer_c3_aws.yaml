@@ -41,6 +41,7 @@ batch_size: 8
 num_workers: 3
 num_steps: null
 samples_per_input: 4
+guidance: 1.0              # classifier-free guidance toward the graph condition; 1.0 = plain model
 use_gt_positions: false
 png_n: 24
 save_ply: false

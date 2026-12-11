@@ -73,7 +73,9 @@ class SGtoBEV(nn.Module):
 
     @torch.no_grad()
     def sample(self, scene_graph, tau=None, num_steps=None, use_gt_positions=False,
-               bev=None, mask=None):
+               bev=None, mask=None, guidance=1.0):
+        """guidance > 1: classifier-free guidance toward the graph condition, against the
+        null condition used in training (BEM all ones; with change 3 the context is kept)."""
         gnn_out = self.gnn(scene_graph)
         if use_gt_positions:  # diagnostic: skip the localization head
             positions = scene_graph.heatmaps
@@ -83,12 +85,14 @@ class SGtoBEV(nn.Module):
                 tau=self.gumbel_tau if tau is None else tau, move=self.overlap_move)
         num_graphs = int(scene_graph.batch.max()) + 1
         bem = build_bem(gnn_out["cane"], positions, scene_graph.batch, num_graphs)
+        null = torch.ones_like(bem) if guidance != 1.0 else None
         if self.context:
             cond = self._with_context(bem, bev, mask)
+            cnull = self._with_context(null, bev, mask) if null is not None else None
             out = self.diffusion.sample(cond, num_steps, x_known=bev.unsqueeze(-1),
-                                        mask=mask.unsqueeze(-1))
+                                        mask=mask.unsqueeze(-1), cond_null=cnull, guidance=guidance)
         else:
-            out = self.diffusion.sample(bem, num_steps)
+            out = self.diffusion.sample(bem, num_steps, cond_null=null, guidance=guidance)
         return out.squeeze(-1)
 
     def freeze_localization_head(self):
