@@ -32,8 +32,9 @@ This file is the progress log of the baseline (the original Liu model on NYC dat
 | 10 | Change (1): numeric node attributes + street-facing graph; trained 12 h, tested on 1,000 windows, overfitting check on 1,000 training windows | ✅ Done (Nov 23) |
 | 11 | GlobalMapper check of Chenyue's run (branch `feature/globalmapper-baseline`, merged locally Nov 23; weights in `globalmapper/`, Git LFS). Also merged: `llm/`, a Qwen3-8B request pilot (40 of 40 requests parsed back; same model generates and parses) | ✅ Checked (training records only) |
 | 12 | GlobalMapper retrained on NYC with the official code (James): conversion, 250 epochs / 5.5 h, tested on 1,000 windows in 3 latent modes. Paper-metric replication (Table 2) still open | ✅ Done (Nov 24) |
-| 13 | Change (3): real map outside the mask as input; 55 epochs on AWS (12.2 h), tested on 1,000 windows (`progress/step13_change3/RESULTS.md`). Street-wall continuity, coverage and FAR improve; height classes 3+ floors and the boundary height step get worse | ✅ Done (Nov 25) |
-| 14 | Stage 2 code (`stage2/`): data, per-building metrics, rule baseline, three experiments; gate A passed by all three (raster 0.055, GlobalMapper + map 0.177, set 0.072; `progress/stage2_design/`). Gate B (2,000 blocks, `progress/stage2_design/gateB/RESULTS.md`): raster 0.167, set 0.175 (after a fix; the first version diverged), GlobalMapper + map 0.363, rule 0.202; raster and set beat the rule on the mean score. GlobalMapper + map and set diffusion are kept as baselines. Hand-over READMEs are ready. Gate C not run | Gates A, B done (Nov 25) |
+| 13 | Change (3): real map outside the mask as input; 55 epochs on AWS (12.2 h), tested on 1,000 windows (`progress/step13_change3/RESULTS.md`). Street-wall continuity, coverage and FAR improve; height classes 3+ floors and the boundary height step get worse. Nov 26: the generated heights are pulled toward the neighbours significantly more than in (1) (slope 0.57 vs 0.44; blocks 3+ floors above their neighbours drawn 2.35 floors lower than (1)) | ✅ Done (Nov 25) |
+| 14 | Stage 2 code (`stage2/`): data, per-building metrics, rule baseline, three experiments; gate A passed by all three (raster 0.055, GlobalMapper + map 0.177, set 0.072; `progress/stage2_design/`). Gate B (2,000 blocks, `progress/stage2_design/gateB/RESULTS.md`): raster 0.167, set 0.175 (after a fix; the first version diverged), GlobalMapper + map 0.363, rule 0.202; raster and set beat the rule on the mean score. GlobalMapper + map and set diffusion are kept as baselines. Raster gate C done (Nov 26): best val200 score 0.153 at step 40,000, stopped after 8 validations without improvement at step 60,000 (GH200 1.70 h + A10G 0.89 h; `progress/stage2_design/gateB/fig6_raster_full_progress.png`). Test1000 (Nov 26, core 0.75): with the real map raster 0.188 vs rule 0.215; with the stage-1 (3) maps raster 0.459 vs rule 0.390, because raster draws too many buildings on noisy maps (49,443 vs 31,874 real). Hand-over READMEs are ready. GlobalMapper + map and set diffusion gate C with teammates | Gates A, B done (Nov 25); raster C and test1000 done (Nov 26) |
+| 15 | Dec 3–4 runs: stage-2 wall weight swept 5x/3x/2x/1x (1x, no extra weight, best on val and test: real map .097, stage-1 + guidance .257; **`rd_wall0p0` is now the final stage-2 model**, see `stage2/README.md`); 4 seeds scored separately for stage 1 (Base, (1), (3), (3)+guidance: std ≤ .010 on every metric) and stage 2 (1x: .097 ± .001 / .257 ± .005); stage-2 2x on stage-1 maps without guidance .338. Results `stage2/results/{diffusion_rd_wall*,seed_rd_wall*}`, `evaluation/results/seed_*` | ✅ Done |
 | — | Final report first draft (`latex/Final Report.tex`, sections follow the final rubric; red `\todo{}` marks what is missing) | ✅ Draft (Nov 22) |
 
 **Results**: `progress/step5_baseline/`, `progress/step9_citydreamer_nyc/`, `progress/step10_change1/`, `progress/step12_globalmapper_nyc/`. AWS is shut down.
@@ -649,6 +650,28 @@ Reading:
 - **Not checked against the paper's own metrics** (Overlap, Out-Block, Pos-E, Cov-E of Table 2). That replication on the released 10K sample is still open.
 
 AWS shut down Nov 24 01:12 UTC.
+
+### Step 13: change (3), the real map outside the mask as input (Nov 25–26, done)
+
+Full tables in [progress/step13_change3/RESULTS.md](progress/step13_change3/RESULTS.md).
+
+**Finding for the report: context against the user's request.** Adding the real surroundings improves the overall measures (coverage error .108 → .083, FAR error .393 → .359,
+street wall vs neighbour .058 → .005, C2ST .951 → .608, i.e. more realistic). The price is that **the user's height request is overridden by the surroundings**:
+the generated heights follow the neighbours more strongly than in (1) (slope 0.57 vs 0.44, difference +0.13 [0.05, 0.20]), and blocks at least 3 floors
+taller than their neighbours are drawn 8.1 floors too low, 2.35 floors [1.31, 3.50] lower than (1). This is a trade-off between the context condition and the
+user's condition. Part of the tall-building error is shared by all models ((1) already misses those blocks by 5.8 floors: few tall blocks in the data, and
+neighbour nodes in every graph); the context makes it worse by about 40%. Analysis: `progress/step13_change3/context_pull.py` (CPU, reads `pairs.csv`).
+Possible fixes, not tried (they need stage 1 retrained): drop the context at random during training, or weight the node condition more at generation
+(classifier-free guidance). On the stage-2 side, passing the six block numbers (including median floors) to stage 2 as well would let it correct heights that stage 1 drew too low.
+
+**Classifier-free guidance, no retraining (Nov 26, 300 validation windows only).** (3) was trained with the graph condition dropped 10% of the time,
+so generation can push toward the graph: `logits = null + w (cond - null)`. From w = 1 to w = 3: height accuracy .571 → .610, use accuracy .868 → .922,
+FAR error 1.338 → 1.218, street wall .050 → .027, C2ST .660 → .608, slightly fewer fragments; coverage unchanged (all paired differences significant except coverage).
+The pull toward the neighbours stays (slope 0.68 → 0.67; tall blocks still about 8.7 floors too low). Generation takes twice as long. Table in RESULTS.md;
+code `models/diffusion.py` (`guidance`), tests `control-3d-scene/tests/test_guidance.py`. w = 4 and 5 were also tried; **w = 3 chosen** (beyond it coverage, street wall and C2ST get worse). **Test with w = 3 (Nov 26, scored once):** height accuracy .825 → .855 (same as (1)), use .868 → .913, residential error .190 → .165,
+footprint .112 → .069, street wall .037 → .025, fewer fragments (26.6 patches per window, real 25.6, was 28.9); coverage .083 → .094 and
+FAR .359 → .372 slightly worse; C2ST .608 → .631. The pull toward the neighbours shrinks (tall blocks 8.1 → 7.3 floors too low).
+Stage 2 on these maps: raster diffusion .459 → .391 (49,443 → 47,324 buildings), rule split .390 → .346. Full table in RESULTS.md.
 
 ---
 
