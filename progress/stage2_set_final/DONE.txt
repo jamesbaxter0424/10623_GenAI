@@ -1,0 +1,8 @@
+{
+ "stopped": "no improvement",
+ "step": 157500,
+ "hours": 7.374,
+ "best_score": 0.15550006157363383,
+ "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU",
+ "parameters": 14673799
+}
