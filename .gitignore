@@ -61,18 +61,31 @@ stage1/control-3d-scene/scripts/run_change3.sh
 stage1/control-3d-scene/configs/nyc_train_c3.yaml
 stage1/control-3d-scene/configs/nyc_infer_c3.yaml
 stage2/raster_diffusion/deltaai/
-progress/stage2_design/gate_a_logs/stage2/
-progress/stage2_design/gate_a_logs/out_gmtest/
 
+# Report figure scripts and poster: local only
+/figures/
+/archive/poster/
 
+# Old progress records: only files already tracked, plus the stage-2 design records listed below
+/archive/progress/**
+!/archive/progress/**/
+!/archive/progress/stage2_design/option1/*
+!/archive/progress/stage2_design/option2/*
+!/archive/progress/stage2_design/option_wall/*
+!/archive/progress/stage2_design/gateB/fig6_raster_full_progress.png
+!/archive/progress/stage2_design/gateB/rd_full/DONE.txt
+!/archive/progress/stage2_design/gateB/rd_full/config.yaml
+!/archive/progress/stage2_design/gateB/rd_full/tune_core.txt
+!/archive/progress/stage2_design/gateB/rd_full/val.csv
+!/archive/progress/stage2_design/test1000/fig_*.py
+!/archive/progress/step13_change3/context_pull.py
+!/archive/progress/step13_change3/fragments.py
+!/archive/progress/step13_change3/guidance_test/queue.txt
+!/archive/progress/step13_change3/guidance_val/queue.txt
 
-# Stage 2 raw run logs and per-100-step training logs: local only (results, figures and val.csv are kept)
-progress/stage2_design/gate_a_logs/
-progress/stage2_design/gateB/logs/
-progress/stage2_design/gateB/logs_sdfix/
-progress/stage2_design/gateB/*/log.csv
-
-progress/
+# Editor and agent settings
+.claude/
+.idea/
 
 globalmapper_weight/
 # Tracked GlobalMapper replication files (checkpoint is in Git LFS)

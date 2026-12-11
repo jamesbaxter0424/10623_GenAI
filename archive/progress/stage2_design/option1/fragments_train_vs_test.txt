@@ -1,0 +1,2 @@
+nyc_c3g3p0_train4000                     windows 4000 | patches per window gen 29.8 real 28.6 | single cells gen 5.04 real 3.41 | building cells gen 622 real 585
+nyc_c3g3p0_test1000                      windows 1000 | patches per window gen 26.6 real 25.6 | single cells gen 4.19 real 2.16 | building cells gen 585 real 554
