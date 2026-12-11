@@ -1,0 +1,8 @@
+{
+ "stopped": "max_hours",
+ "step": 51582,
+ "hours": 6.028,
+ "best_score": 0.13685403761915993,
+ "gpu": "NVIDIA A10G",
+ "parameters": 21047363
+}

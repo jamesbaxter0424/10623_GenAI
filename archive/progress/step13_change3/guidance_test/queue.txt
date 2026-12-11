@@ -1,0 +1,26 @@
+19:46:22 W=3.0
+19:46:22 START gen
+20:36:53 END gen exit 0
+20:36:53 START eval
+20:46:00 END eval exit 0
+20:46:00 START c2st
+20:46:23 END c2st exit 0
+20:46:23 START cmp_c3
+20:46:30 END cmp_c3 exit 0
+20:46:30 START cmp_c1
+20:46:38 END cmp_c1 exit 0
+20:46:38 START fragments
+20:46:43 END fragments exit 0
+20:46:43 START pull
+20:46:49 END pull exit 0
+20:46:49 START s1_input
+20:46:51 END s1_input exit 0
+20:46:51 START rd_gen
+21:44:52 END rd_gen exit 0
+21:44:52 START rd_eval
+21:46:36 END rd_eval exit 0
+21:46:36 START rule_gen
+21:48:34 END rule_gen exit 0
+21:48:34 START rule_eval
+21:49:54 END rule_eval exit 0
+21:49:54 C3G_ALL_DONE

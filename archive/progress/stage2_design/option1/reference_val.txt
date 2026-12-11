@@ -1,0 +1,2 @@
+REF rd_full 192 blocks {'count_err': 2.4742, 'wd_area': 0.426, 'wd_height': 0.1337, 'score': 0.4655, 'buildings_real': 6561.0, 'buildings_pred': 10237.0}
+REF rd_num 192 blocks {'count_err': 2.4821, 'wd_area': 0.4212, 'wd_height': 0.0565, 'score': 0.4539, 'buildings_real': 6561.0, 'buildings_pred': 10128.0}

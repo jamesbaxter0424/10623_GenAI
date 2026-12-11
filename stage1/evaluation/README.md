@@ -8,7 +8,7 @@ and writes a per-block table and a summary with 95% confidence intervals.
 
 ```bash
 # environment: numpy, pandas, scipy (conda env nycdata on the laptop, genai-final on AWS)
-cd evaluation
+cd stage1/evaluation
 python evaluate.py --oracle --name oracle                       # real map scored as a model
 python evaluate.py --pred_dir PATH/Generated --name liu_baseline # one model
 python c2st.py --pred_dir PATH/Generated --name liu_baseline     # CNN realism test (needs torch)
@@ -17,7 +17,7 @@ python evaluate.py --compare results/model_a results/model_b     # paired differ
 python tests/test_metrics.py                                     # sanity checks (16 checks)
 ```
 
-The data path defaults to `../nyc-massing-data/data/processed/city`; set `NYC_DATA` to change it.
+The data path defaults to `../../dataset/data/processed/city`; set `NYC_DATA` to change it.
 The first run caches per-block class counts and fitted floors in `cache/`.
 
 ## Input format (for every model)
@@ -32,7 +32,7 @@ A folder with one file per test window, `<sample_id>.npz`:
 
 Only cells of the target blocks are read, so a model may generate the whole tile (Liu) or only the
 mask (change 3). Test windows are the first `N_TEST` (1,000) of the fixed seed-0 ordering of the clean
-test windows, the same ordering as `control-3d-scene/tools/nyc_tools.py subset`.
+test windows, the same ordering as `stage1/control-3d-scene/tools/nyc_tools.py subset`.
 
 ## Metrics
 

@@ -3,7 +3,7 @@ import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_ROOT = os.environ.get(
-    "NYC_DATA", os.path.join(HERE, "..", "nyc-massing-data", "data", "processed", "city"))
+    "NYC_DATA", os.path.join(HERE, "..", "..", "dataset", "data", "processed", "city"))
 CACHE_DIR = os.path.join(HERE, "cache")
 RESULTS_DIR = os.path.join(HERE, "results")
 

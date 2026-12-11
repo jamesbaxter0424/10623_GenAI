@@ -1,6 +1,6 @@
 """NYC block-massing data in the format of Liu et al.'s scene-graph dataset (baseline).
 
-Reads data/processed/city/ from the nyc-massing-data pipeline. Each item is one
+Reads data/processed/city/ from the dataset/ pipeline. Each item is one
 512 m window (128 x 128 cells, 4 m) and its block graph, given to Liu's 2D stage
 *as is* (the "original Liu model" baseline of the project):
 

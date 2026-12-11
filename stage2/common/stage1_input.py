@@ -3,7 +3,7 @@
   python -m common.stage1_input --pred_dir ~/genai-final/generated/nyc_c3_test1000 --out out/stage1/nyc_c3.pkl
 
 --pred_dir holds (possibly in a sub-folder "Generated") <sample_id>.npz files with gen [S, 128, 128],
-as written by control-3d-scene/generate.py. For every block of test1000 the target block is cut out
+as written by stage1/control-3d-scene/generate.py. For every block of test1000 the target block is cut out
 of the first window that contains it; cells outside that window come from the real map.
 """
 import argparse

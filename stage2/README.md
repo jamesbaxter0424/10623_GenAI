@@ -3,38 +3,92 @@
 Stage 1 generates a 4 m map of each target block (street, open space, and eight building classes = use x height class).
 Stage 2 turns that map into **buildings: one polygon and one height each**.
 
-The question we answer: *in the 4 m map the walls between attached houses are invisible. Which representation fills
-them in best?* Measured on a sample of training blocks from all five boroughs: the median building is 6.3 m wide (1.6
-cells), 59% of the buildings touch a neighbour, and 81% of the touching pairs have the same class, so the map shows no
-boundary between them.
+In the 4 m map the walls between attached houses are invisible. Measured on a sample of training blocks from all five
+boroughs: the median building is 6.3 m wide (1.6 cells), 59% of the buildings touch a neighbour, and 81% of the touching
+pairs have the same class, so the map shows no boundary between them. Our method, **wall-distance raster diffusion**,
+draws each pixel's distance to its own building's wall at 1 m and splits the block with a watershed on that distance
+(report, Section 4.3).
 
-| | Folder | Owner | Idea | Can buildings overlap? |
+## Final model and results
+
+Raster diffusion with block targets and no extra wall weight (`rd_wall0p0`), trained in three steps on one A10G:
+`rd_full` (raster diffusion, 2.6 h) -> `rd_num` (+ the six block targets, 6.0 h) -> `rd_wall0p0` (wall weight 1x, 2.6 h).
+Test1000 (1,000 test blocks, 4 samples each), mean score, lower is better (report Table 2):
+
+| Method | Real map | Stage-1 (2) | Stage-1 (3), final | Result folders |
 |---|---|---|---|---|
-| Rule baseline | `common/rule_split.py` | shared | cut regions with training statistics | no |
-| Raster diffusion | `raster_diffusion/` | James | draw a 1 m image, then split it | no |
-| GlobalMapper + map | `globalmapper_map/` | Chenyue | predict GlobalMapper's latent from the map | yes, trimmed |
-| Set diffusion | `set_diffusion/` | Daehong | denoise a list of boxes | yes, trimmed |
+| GlobalMapper + map | 0.338 | 0.535 | 0.488 | `results/globalmapper_*` |
+| Rule split | 0.215 | 0.390 | 0.346 | `results/rule_*` |
+| Raster diffusion (`rd_full`) | 0.188 | 0.459 | 0.391 | `results/diffusion_{oracle,nyc_c3,nyc_c3g3p0}` |
+| + block targets, wall weight 1x (**final**) | **0.097** | **0.296** | **0.257** | `results/diffusion_rd_wall0p0_*` |
 
-Chenyue's and Daehong's methods are **baselines** for the comparison with raster diffusion: train them properly, do not tune
-them endlessly. Each folder has a README with the commands, the expected numbers and what to send back.
+Over the four samples scored separately: 0.097 ± 0.001 (real map), 0.257 ± 0.005 (stage-1 (3)).
 
-**Chenyue:** start with [globalmapper_map/README.md](globalmapper_map/README.md).
-**Daehong:** start with [set_diffusion/README.md](set_diffusion/README.md).
-Everything shared (data, metrics, output format) is described in [common/README.md](common/README.md).
+## Where things are
 
-## Setup (everybody, once)
+| What | Where |
+|---|---|
+| Our method (raster diffusion) | `raster_diffusion/`: `targets.py` (training maps, wall weight), `model.py` (U-Net, block targets), `numbers.py` (the six targets), `train.py`, `sampling.py` (DDIM), `instances.py` (watershed split), `generate.py` |
+| Evaluation (mean score and its eight errors) | `common/metrics.py`, `common/evaluate.py`; output `results/<name>/summary.md` |
+| Baseline: rule split | `common/rule_split.py` |
+| Baseline: GlobalMapper + map (Chenyue) | `globalmapper_map/` (uses the stage-1 GlobalMapper code in `../stage1/baselines/globalmapper_nyc/`) |
+| Set diffusion (Daehong) | `set_diffusion/`: a third representation tried in gates A-B and a full run on val200 (`results/sd_*`); not in the report |
+| Shared data code | `common/make_data.py`, `common/splits.py`, `common/dataset.py`, `common/geometry.py`, `common/noise.py` (synthetic map noise) |
+| Stage-1 maps as input | `common/stage1_input.py` -> `out/stage1/<name>.pkl` |
+| Data, checkpoints, predictions | `data/` and `out/`: local only, not in git (`SHA256SUMS*.txt` list the data files) |
+| Tests | `tests/` (`python -m pytest -q`: 25 passed) |
+| Design records (gates, options, figure scripts) | `../archive/progress/stage2_design/` |
+
+**Result folder names** (`results/<method>_<input>`). Input: `oracle` = real map, `nyc_c3` = stage-1 maps of row (2)
+(no guidance), `nyc_c3g3p0` = stage-1 maps of row (3) (guidance w = 3, the final pipeline). Method: `diffusion` = `rd_full`;
+`diffusion_num` = `rd_num` (+ block targets, wall weight 5x); `diffusion_num_s1` = `rd_num` fine-tuned on stage-1 maps
+(option 1, not used); `diffusion_rd_wall{2p0,1p0,0p0}` = wall weight 3x / 2x / 1x (`w_wall` = 2.0 / 1.0 / 0.0; `rd_num` has
+4.0 = 5x). `seed_*_s{0-3}`: each of the four samples scored alone. `*_val200`: validation runs. `real_test1000`: the
+real buildings scored against themselves (every error 0).
+
+## Setup
 
 1. Install torch >= 2.5 for your CUDA, then `pip install -r stage2/requirements.txt` (shapely must be >= 2.1).
-2. Get the data (check with `sha256sum -c SHA256SUMS.txt`; GlobalMapper files: `SHA256SUMS_globalmapper.txt`). Either copy the folder `both/data/` from James' shared folder to `stage2/data/` (353 MB; each README says where every
-   file goes), or rebuild it from the NYC pipeline
-   (about 3 minutes): `cd stage2 && python -m common.make_data`. Both give the same blocks.
+2. Build the data from the NYC pipeline (`../dataset/`, about 3 minutes): `cd stage2 && python -m common.make_data`.
+   Check it with `sha256sum -c SHA256SUMS.txt` (GlobalMapper files: `SHA256SUMS_globalmapper.txt`).
 3. Run everything **from the folder `stage2/`**. Check the installation (CPU, a few seconds):
 
 ```bash
 cd stage2
-python -m pytest -q                                          # 22 passed
+python -m pytest -q                                          # 25 passed
 python -m common.evaluate --real --name check --boot 0       # real buildings: every error 0, map IoU 0.999
 ```
+
+## Reproduce the final model
+
+```bash
+# NYC_DATA = dataset/data/processed/city (the default); STAGE2_OUT = where checkpoints go (default out/)
+bash raster_diffusion/run.sh C                               # rd_full: raster diffusion, until val200 stops improving
+python -m raster_diffusion.train --name rd_num --subset train \
+  --set numbers=true init=out/rd_full/best.pt lr=0.0001 patience=8
+python -m raster_diffusion.train --name rd_wall0p0 --subset train \
+  --set numbers=true init=out/rd_num/best.pt w_wall=0.0 lr=0.0001 patience=8 max_steps=60000 max_hours=4.0
+
+# test1000 on the real map and on stage-1 maps (stage-1 maps: see "Stage-1 maps as input" below)
+python -m raster_diffusion.generate --ckpt out/rd_wall0p0/best.pt --core 0.75 --out out/rd_wall0p0/test1000_oracle.jsonl
+python -m common.evaluate --pred out/rd_wall0p0/test1000_oracle.jsonl --name diffusion_rd_wall0p0_oracle
+python -m raster_diffusion.generate --ckpt out/rd_wall0p0/best.pt --core 0.75 --input out/stage1/nyc_c3g3p0.pkl \
+  --out out/rd_wall0p0/test1000_nyc_c3g3p0.jsonl
+python -m common.evaluate --pred out/rd_wall0p0/test1000_nyc_c3g3p0.jsonl --name diffusion_rd_wall0p0_nyc_c3g3p0 \
+  --input out/stage1/nyc_c3g3p0.pkl
+```
+
+The run scripts used on AWS are in `../archive/progress/stage2_design/option*/`.
+
+---
+
+## Development log (Nov 24 - Dec 4, kept as written at the time)
+
+Chenyue's and Daehong's methods were **baselines** for the comparison with raster diffusion: train them properly, do not
+tune them endlessly. Each folder has a README with the commands, the expected numbers and what to send back
+([globalmapper_map/README.md](globalmapper_map/README.md), [set_diffusion/README.md](set_diffusion/README.md)).
+Everything shared (data, metrics, output format) is described in [common/README.md](common/README.md). The data could
+also be copied from James' shared folder (`both/data/` to `stage2/data/`, 353 MB) instead of being rebuilt.
 
 ## Order of work: three gates
 
@@ -94,10 +148,10 @@ best 0.442 at step 7,500, stopped after 8 validations without improvement (27,50
 
 The model learns to draw buildings where stage 1 put none (the real buildings are there), so it follows the map less
 (IoU 0.854 → 0.689) and splits even more. **Raster + numbers (`out/rd_num/best.pt`) stays the final stage-2 model.**
-Logs and scripts in `../progress/stage2_design/option1/`.
+Logs and scripts in `../archive/progress/stage2_design/option1/`.
 
 Figures of the best pipeline (stage 1 (3) + guidance → raster + numbers) against the original one on 7 test blocks:
-`../progress/stage2_design/test1000/fig3_best_pipeline_2d.png` and `fig4_best_pipeline_3d.png` (script `fig_best_pipeline.py`, CPU).
+`../archive/progress/stage2_design/test1000/fig3_best_pipeline_2d.png` and `fig4_best_pipeline_3d.png` (script `fig_best_pipeline.py`, CPU).
 Without guidance: `fig6_noguidance_pipeline_2d.png`, `fig7_noguidance_pipeline_3d.png`; every option per block: `options/block_<row>.png`
 (`fig_options.py`); 12 random blocks with buildings under 60 m2 in red: `fig8_final_random_blocks.png`; the 4 samples of 3 blocks:
 `fig9_final_four_samples.png` (`fig_samples.py`).
@@ -106,7 +160,7 @@ Without guidance: `fig6_noguidance_pipeline_2d.png`, `fig7_noguidance_pipeline_3
 4,381 real buildings into 6,789 extra pieces (2,739 pieces lie outside real buildings, 1,043 real buildings are merged). The distance
 channel had 5x loss weight within 1.5 m of a wall (`w_wall: 4.0`), so missing a wall cost much more than drawing a false one.
 Fine-tuned from `rd_num/best.pt` with `w_wall=1.0` (2x) for 2.9 h (25,000 steps, stopped by patience; best val200 0.091 against 0.137).
-Checkpoint `out/rd_wall1p0/best.pt`; script `../progress/stage2_design/option_wall/rd_wall.sh`. Test1000:
+Checkpoint `out/rd_wall1p0/best.pt`; script `../archive/progress/stage2_design/option_wall/rd_wall.sh`. Test1000:
 
 | Input map | Method | Mean score | Count error | Area WD | Width WD | Length WD | Height WD | Height step WD | Touching error | Map IoU | Buildings (real 31,874) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -148,7 +202,7 @@ measure that gets worse is width WD on the real map (0.140 → 0.173): with no e
 
 Seeds: each of the 4 samples per block scored alone (`seed_rd_wall{0p0,1p0}_{oracle,nyc_c3g3p0}_s{0-3}`, script
 `~/stage2_test/split_seeds.py`). 1x: 0.097 ± 0.001 on the real map, 0.257 ± 0.005 with guidance (2x: 0.110 ± 0.001, 0.288 ± 0.004).
-Figures redrawn with 1x: `../progress/poster/stage2_compare.png`, `stage2_dist.png` (block 10706: 9 buildings, real 10), `final3d_*.png`.
+Figures redrawn with 1x: `stage2_compare.png`, `stage2_dist.png` (block 10706: 9 buildings, real 10), `final3d_*.png` (local only, `../figures/` and `../archive/poster/`).
 
 Where the extra buildings come from (test1000, sample 0): widths match the real ones (median 6.0 m vs 6.2 m; under 4 m 8.0% vs 6.8%),
 but buildings under 60 m2 are 42% of the output against 24% of the real buildings, at the same total area. So the excess is small
@@ -172,7 +226,7 @@ NYC_DATA=<city> python -m raster_diffusion.train --name rd_num --subset train   
 | 1. Stage-1 maps to blocks | `python -m common.stage1_input --pred_dir <generated>/nyc_c3_test1000 --out out/stage1/nyc_c3.pkl` | one 4 m map per test block | seconds |
 | 2. Generate buildings | `python -m raster_diffusion.generate --ckpt out/rd_full/best.pt --core 0.75 [--input out/stage1/nyc_c3.pkl] --out <pred>.jsonl` | one line per block: polygon (WKT) + height per building | about 58 min per 1,000 blocks |
 | 3. Score | `python -m common.evaluate --pred <pred>.jsonl --name <name> [--input out/stage1/nyc_c3.pkl]` | `results/<name>/summary.md` | about 2 min |
-| 4. Figures | `python ../progress/stage2_design/test1000/fig_test1000.py` (CPU) | `../progress/stage2_design/test1000/fig1_blocks_2d.png`, `fig2_blocks_3d.png` | under 1 min |
+| 4. Figures | `python ../archive/progress/stage2_design/test1000/fig_test1000.py` (CPU) | `../archive/progress/stage2_design/test1000/fig1_blocks_2d.png`, `fig2_blocks_3d.png` | under 1 min |
 
 Inside step 2, per block: crop and rotate the block to its long axis at 1 m, build the 12-channel condition, run DDIM 50 steps
 to get the building mask, distance to own wall and height, take seeds where the distance is at least 0.75 m, grow them with
@@ -189,7 +243,7 @@ python -m common.evaluate --compare rule_oracle diffusion_oracle globalmapper_or
 
 ## What has been checked (Nov 24)
 
-On an AWS g5.xlarge (A10G); figures and results in `progress/stage2_design/` (raw logs stay local). Scores are the mean validation score, lower is better.
+On an AWS g5.xlarge (A10G); figures and results in `../archive/progress/stage2_design/` (raw logs stay local). Scores are the mean validation score, lower is better.
 
 | Check | Result |
 |---|---|
@@ -201,7 +255,7 @@ On an AWS g5.xlarge (A10G); figures and results in `progress/stage2_design/` (ra
 
 Gate A only shows that 8 blocks can be memorised; it says nothing about new blocks.
 
-Gate B (Nov 25, 2,000 blocks, val200, real map; full table in `../progress/stage2_design/gateB/RESULTS.md`):
+Gate B (Nov 25, 2,000 blocks, val200, real map; full table in `../archive/progress/stage2_design/gateB/RESULTS.md`):
 
 | Method | Mean score | Better than the rule in | Remark |
 |---|---|---|---|

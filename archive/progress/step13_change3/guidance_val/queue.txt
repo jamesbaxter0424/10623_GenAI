@@ -1,0 +1,46 @@
+17:03:08 START gen_w1p0
+17:12:33 END gen_w1p0 exit 0
+17:12:33 START eval_w1p0
+17:14:23 END eval_w1p0 exit 0
+17:14:23 START c2st_w1p0
+17:14:33 END c2st_w1p0 exit 0
+17:14:33 START gen_w1p5
+17:29:50 END gen_w1p5 exit 0
+17:29:50 START eval_w1p5
+17:31:39 END eval_w1p5 exit 0
+17:31:39 START c2st_w1p5
+17:31:49 END c2st_w1p5 exit 0
+17:31:49 START gen_w2p0
+17:47:05 END gen_w2p0 exit 0
+17:47:05 START eval_w2p0
+17:48:48 END eval_w2p0 exit 0
+17:48:48 START c2st_w2p0
+17:48:58 END c2st_w2p0 exit 0
+17:48:58 START gen_w3p0
+18:04:15 END gen_w3p0 exit 0
+18:04:15 START eval_w3p0
+18:05:53 END eval_w3p0 exit 0
+18:05:53 START c2st_w3p0
+18:06:03 END c2st_w3p0 exit 0
+18:06:03 START fragments
+18:06:05 END fragments exit 0
+18:06:05 START pull
+18:06:11 END pull exit 0
+18:06:11 CFG_ALL_DONE
+19:09:18 START gen_w4p0
+19:24:50 END gen_w4p0 exit 0
+19:24:50 START eval_w4p0
+19:26:30 END eval_w4p0 exit 0
+19:26:30 START c2st_w4p0
+19:26:40 END c2st_w4p0 exit 0
+19:26:40 START gen_w5p0
+19:41:59 END gen_w5p0 exit 0
+19:41:59 START eval_w5p0
+19:43:38 END eval_w5p0 exit 0
+19:43:38 START c2st_w5p0
+19:43:48 END c2st_w5p0 exit 0
+19:43:48 START fragments
+19:43:52 END fragments exit 0
+19:43:52 START pull
+19:43:55 END pull exit 0
+19:43:55 CFG_ALL_DONE

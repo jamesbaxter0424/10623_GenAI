@@ -4,7 +4,7 @@ Needs three things that are NOT in git (ask James):
   --gm    the official repository (github.com/Arking1995/GlobalMapper)
   --ckpt  val_least_loss_all.pth, our NYC weights
   --gmdata  gm_nyc/: {train,val,test}/{processed/*.gpickle, index.csv, geom.pkl} and norm.json,
-            made by baselines/globalmapper_nyc/prep_nyc.py
+            made by stage1/baselines/globalmapper_nyc/prep_nyc.py
 Nothing in GlobalMapper is retrained: the encoder gives latents, the decoder turns latents into buildings.
 """
 import json
@@ -58,7 +58,7 @@ class GlobalMapper:
         tb = types.ModuleType("tensorboard_logger")
         tb.configure = tb.log_value = lambda *a, **k: None
         sys.modules.setdefault("tensorboard_logger", tb)
-        for p in (gm, os.path.join(C.REPO, "baselines", "globalmapper_nyc")):
+        for p in (gm, os.path.join(C.REPO, "stage1", "baselines", "globalmapper_nyc")):
             if p not in sys.path:
                 sys.path.insert(0, p)
         import networkx as nx

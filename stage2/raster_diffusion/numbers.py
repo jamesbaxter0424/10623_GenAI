@@ -2,7 +2,7 @@
 (change 1 of stage 1): coverage, log(1+FAR), log(1+median floors)/2, residential share, log10(area m2)/5,
 unreliable flag. They are part of the user's description of the block, so no extra information is used.
 
-Same formula as numeric_features() in control-3d-scene/datasets/nyc_dataset.py (copied, because that
+Same formula as numeric_features() in stage1/control-3d-scene/datasets/nyc_dataset.py (copied, because that
 package needs torch_geometric). Stage-2 rows are rows of blocks.parquet (checked for val200, test1000, pilot2000).
 """
 import functools

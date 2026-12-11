@@ -1,11 +1,11 @@
 # Chinese progress log (local only)
 /README_zh.md
 
-# Model code is versioned in this repo; its own ignore rules live in control-3d-scene/.gitignore
+# Stage-1 model code is versioned in this repo; its own ignore rules live in stage1/control-3d-scene/.gitignore
 
 # Data and large artifacts
-nyc-massing-data/data/
-nyc-massing-data/logs/
+dataset/data/
+dataset/logs/
 *.npy
 *.npz
 *.parquet
@@ -40,8 +40,8 @@ Thumbs.db
 /latex/
 
 # Evaluation: cache and large per-row tables stay local (summaries are kept)
-evaluation/cache/
-evaluation/results/*/*.csv
+stage1/evaluation/cache/
+stage1/evaluation/results/*/*.csv
 
 # Research notes and reports: local only
 /reports/
@@ -55,23 +55,39 @@ stage2/results/*/per_block.csv
 /stage2/README_zh.md
 
 # Local only: NCSA (Delta/DeltaAI) scripts with account paths, unused Delta configs of change (3), raw gate-A run folders
-control-3d-scene/scripts/delta_c3*.sbatch
-control-3d-scene/scripts/c3_segment.sh
-control-3d-scene/scripts/run_change3.sh
-control-3d-scene/configs/nyc_train_c3.yaml
-control-3d-scene/configs/nyc_infer_c3.yaml
+stage1/control-3d-scene/scripts/delta_c3*.sbatch
+stage1/control-3d-scene/scripts/c3_segment.sh
+stage1/control-3d-scene/scripts/run_change3.sh
+stage1/control-3d-scene/configs/nyc_train_c3.yaml
+stage1/control-3d-scene/configs/nyc_infer_c3.yaml
 stage2/raster_diffusion/deltaai/
-progress/stage2_design/gate_a_logs/stage2/
-progress/stage2_design/gate_a_logs/out_gmtest/
 
+# Report figure scripts and poster: local only
+/figures/
+/archive/poster/
 
+# Old progress records: only files already tracked, plus the stage-2 design records listed below
+/archive/progress/**
+!/archive/progress/**/
+!/archive/progress/stage2_design/option1/*
+!/archive/progress/stage2_design/option2/*
+!/archive/progress/stage2_design/option_wall/*
+!/archive/progress/stage2_design/gateB/fig6_raster_full_progress.png
+!/archive/progress/stage2_design/gateB/rd_full/DONE.txt
+!/archive/progress/stage2_design/gateB/rd_full/config.yaml
+!/archive/progress/stage2_design/gateB/rd_full/tune_core.txt
+!/archive/progress/stage2_design/gateB/rd_full/val.csv
+!/archive/progress/stage2_design/test1000/fig_*.py
+!/archive/progress/step13_change3/context_pull.py
+!/archive/progress/step13_change3/fragments.py
+!/archive/progress/step13_change3/guidance_test/queue.txt
+!/archive/progress/step13_change3/guidance_val/queue.txt
 
-# Stage 2 raw run logs and per-100-step training logs: local only (results, figures and val.csv are kept)
-progress/stage2_design/gate_a_logs/
-progress/stage2_design/gateB/logs/
-progress/stage2_design/gateB/logs_sdfix/
-progress/stage2_design/gateB/*/log.csv
-
-progress/
+# Editor and agent settings
+.claude/
+.idea/
 
 globalmapper_weight/
+# Tracked GlobalMapper replication files (checkpoint is in Git LFS)
+!stage1/baselines/globalmapper_replication/checkpoints/
+!stage1/baselines/globalmapper_replication/training/split_indices.npz
