@@ -1,7 +1,7 @@
 """Figures of the test1000 results: 2D comparison per block and a 3D massing view. CPU only, reads the saved predictions."""
 import os, sys
 import numpy as np
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 S2 = os.path.join(ROOT, "stage2")
 sys.path.insert(0, S2)
 os.chdir(S2)
@@ -17,7 +17,7 @@ from common.visualize import CLASS_COLORS
 plt.rcParams["font.family"] = ["Microsoft JhengHei"]
 plt.rcParams["axes.unicode_minus"] = False
 BG, INK, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e1e0d9"
-OUT = os.path.join(ROOT, "progress", "stage2_design", "test1000")
+OUT = os.path.join(ROOT, "archive", "progress", "stage2_design", "test1000")
 os.makedirs(OUT, exist_ok=True)
 
 recs = load("test1000")

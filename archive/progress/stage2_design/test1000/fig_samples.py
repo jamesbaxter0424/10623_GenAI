@@ -1,13 +1,13 @@
 """More examples of the final pipeline, stage 1 (3) + guidance w = 3 -> raster + numbers (CPU, saved predictions).
   fig8_final_random_blocks.png   12 random test blocks; buildings under 60 m2 in red (answer and output)
   fig9_final_four_samples.png    the 4 samples of 3 blocks (stage-1 map and stage-2 output of each sample)
-  python progress/stage2_design/test1000/fig_samples.py"""
+  python archive/progress/stage2_design/test1000/fig_samples.py"""
 import os
 import sys
 
 import numpy as np
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "stage2"))
 os.chdir(os.path.join(ROOT, "stage2"))
 import matplotlib

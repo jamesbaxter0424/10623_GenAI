@@ -1,13 +1,13 @@
 """Every stage-1 and stage-2 option we have, on test blocks (CPU, reads saved maps and predictions).
   fig5_stage1_gallery.png      real map / (3) / (3) + guidance for 8 blocks (target block outlined)
   options/block_<row>.png      rows = input map, columns = real buildings and each stage-2 method
-  python progress/stage2_design/test1000/fig_options.py"""
+  python archive/progress/stage2_design/test1000/fig_options.py"""
 import os
 import sys
 
 import numpy as np
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "stage2"))
 os.chdir(os.path.join(ROOT, "stage2"))
 import matplotlib

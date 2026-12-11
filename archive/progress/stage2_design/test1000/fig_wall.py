@@ -1,13 +1,13 @@
 """Option 1 (wall weight 5x -> 2x) against raster + numbers on test blocks (CPU). Buildings under 60 m2 in red.
   real map: fig10_wall_real_map.png, fig11_wall_real_map_3d.png
   stage-1 (3) + guidance maps: fig12_wall_stage1_map.png, fig13_wall_stage1_map_3d.png
-  python progress/stage2_design/test1000/fig_wall.py"""
+  python archive/progress/stage2_design/test1000/fig_wall.py"""
 import os
 import sys
 
 import numpy as np
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "stage2"))
 os.chdir(os.path.join(ROOT, "stage2"))
 import matplotlib

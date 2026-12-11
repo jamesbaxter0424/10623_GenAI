@@ -5,7 +5,7 @@ A slope of E on C above 0 means the generated height is pulled toward the neighb
 import os
 import sys
 import numpy as np, pandas as pd
-R = os.path.join(os.path.dirname(__file__), "..", "..", "evaluation", "results")
+R = os.path.join(os.path.dirname(__file__), "..", "..", "..", "stage1", "evaluation", "results")
 
 
 def agg(n):
