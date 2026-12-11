@@ -34,6 +34,11 @@ def collapse_use(c):
     return c
 
 
+def collapse_all(c):
+    """Building or not: for models without height or use (GlobalMapper)."""
+    return np.where(c >= 2, 2, C.OPEN)
+
+
 def crop(cls_window, inside, size=C.C2ST_SIZE):
     rr, cc = np.nonzero(inside)
     r0, r1, c0, c1 = rr.min(), rr.max() + 1, cc.min(), cc.max() + 1
@@ -99,10 +104,13 @@ def main():
     ap.add_argument("--splits", type=int, default=C.C2ST_SPLITS)
     ap.add_argument("--collapse_use", action="store_true",
                     help="merge land uses and street/open in real and generated crops")
+    ap.add_argument("--collapse_all", action="store_true",
+                    help="building or not in real and generated crops (footprint only)")
+    ap.add_argument("--split", default="test", help="windows to score (val: choosing settings)")
     a = ap.parse_args()
 
     city = City()
-    order = test_order(city)[:a.n]
+    order = test_order(city, split=a.split)[:a.n]
     files = load_gens(a.pred_dir) if a.pred_dir else None
     rng = np.random.default_rng(C.SEED)
     X, y, unit = [], [], []
@@ -123,6 +131,8 @@ def main():
             fake = cls
         if a.collapse_use:
             cls, fake = collapse_use(cls), collapse_use(fake)
+        if a.collapse_all:
+            cls, fake = collapse_all(cls), collapse_all(fake)
         for t in tgts:
             inside = blk == t
             X += [crop(cls, inside), crop(fake, inside)]
@@ -133,7 +143,7 @@ def main():
     accs = [one_split(X, y, unit, s, device) for s in range(a.splits)]
     res = {"acc_mean": float(np.mean(accs)), "acc_min": float(np.min(accs)), "acc_max": float(np.max(accs)),
            "accs": accs, "n_blocks": int(len(np.unique(unit))), "n_crops": int(len(y)), "n_splits": a.splits,
-           "device": device, "collapse_use": a.collapse_use}
+           "device": device, "collapse_use": a.collapse_use, "collapse_all": a.collapse_all}
     out = os.path.join(C.RESULTS_DIR, a.name)
     os.makedirs(out, exist_ok=True)
     json.dump(res, open(os.path.join(out, "c2st.json"), "w"), indent=1)
