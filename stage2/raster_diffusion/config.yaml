@@ -9,6 +9,14 @@ noise: true              # corrupt the input map (common/noise.py)
 augment: true            # random flips
 workers: 3
 
+# option 2 (Nov 26): the six block numbers of stage 1 as an extra condition (raster_diffusion/numbers.py)
+numbers: false
+init: ""                 # start from this checkpoint (EMA weights); new layers start at zero
+# option 1 (Nov 27): real stage-1 maps of training blocks (raster_diffusion/stage1_train.py)
+stage1_train: ""         # pickle {row: [S, h, w]}; empty = synthetic noise only
+p_stage1: 0.5            # probability of using the stage-1 map for a block that has one
+val_maps: ""             # stage-1 maps of val200 blocks: validate (and pick checkpoints) on them instead of the real map
+
 # target encoding
 dist_clip: 4.0           # metres; the distance channel saturates here (walls matter, deep interiors do not)
 height_max: 250.0        # metres; log scale

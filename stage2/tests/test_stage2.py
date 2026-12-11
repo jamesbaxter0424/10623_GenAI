@@ -235,3 +235,55 @@ def test_gradient_guard_is_off_by_default_and_skips_spikes(tmp_path):
     _, lc = _fit(tmp_path, "spike", 1100, skip_grad=5.0)
     assert round(lc["skipped"].iloc[11] * 100) == 1                # only the spike, in steps 1101-1200
     assert lc["skipped"].iloc[:11].sum() == 0
+
+
+def test_block_numbers_formula(tmp_path):
+    import pandas as pd
+    from raster_diffusion.numbers import table
+    pd.DataFrame({"coverage": [0.5, 0.3], "far_fp": [2.0, 1.0], "median_floors": [4.0, 2.0], "res_share": [1.0, 0.0],
+                  "area_m2": [10000.0, 0.5], "valid": [True, False]}).to_parquet(tmp_path / "blocks.parquet")
+    f = table(str(tmp_path))
+    assert np.allclose(f[0], [0.5, np.log1p(2.0), np.log1p(4.0) / 2, 1.0, 0.8, 0.0], atol=1e-6)
+    assert np.array_equal(f[1], [0, 0, 0, 0, 0, 1])                  # invalid block: zeros and the flag
+
+
+def test_raster_numbers_start_unchanged_and_learn(tmp_path, monkeypatch):
+    import raster_diffusion.numbers as NB
+    from raster_diffusion.model import build, init_from
+    from raster_diffusion.targets import Blocks
+    from raster_diffusion.train import make_loss
+    monkeypatch.setattr(NB, "table", lambda city=None: np.linspace(0, 1, 60, dtype=np.float32).reshape(10, 6))
+    c = {**cfg("raster_diffusion"), "base": 32, "mults": [1, 2], "blocks": 1, "crop": [64, 96]}
+    torch.manual_seed(0)
+    old = build(c)
+    for p in old.parameters():                                     # non-zero everywhere, like a trained model
+        p.data.normal_(0, 0.05)
+    torch.save({"ema": old.state_dict(), "step": 1}, tmp_path / "old.pt")
+    new = init_from(build({**c, "numbers": True}), str(tmp_path / "old.pt"))
+    b = Blocks([make(0.4, seed=3)], {**c, "numbers": True})[0]
+    b = {k: v[None] for k, v in b.items()}
+    assert b["num"].shape == (1, 6)
+    x, t = torch.randn_like(b["x0"]), torch.full((1,), 0.3)
+    with torch.no_grad():
+        assert torch.allclose(old(x, t, b["cond"]), new(x, t, b["cond"], b["num"]), atol=1e-6)
+    loss = make_loss({**c, "numbers": True})(new, b)["total"]
+    loss.backward()
+    assert new.num[-1].weight.grad.abs().sum() > 0
+
+
+def test_raster_stage1_training_maps(tmp_path):
+    import pickle
+    from raster_diffusion.targets import Blocks
+    r = make(0.3, seed=5)
+    s1 = np.full((2, *r["cls4"].shape), 7, np.uint8)               # an unmistakable map
+    with open(tmp_path / "s1.pkl", "wb") as f:
+        pickle.dump({5: s1}, f)
+    c = {**cfg("raster_diffusion"), "crop": [64, 96]}
+    ds = Blocks([r], {**c, "stage1_train": str(tmp_path / "s1.pkl"), "p_stage1": 1.0})
+    rng = np.random.default_rng(0)
+    assert (ds.input_map(r, rng) == 7).all()
+    ds0 = Blocks([r], {**c, "stage1_train": str(tmp_path / "s1.pkl"), "p_stage1": 0.0})
+    assert not (ds0.input_map(r, rng) == 7).all()
+    other = make(0.3, seed=6)                                        # no stage-1 map: synthetic noise as before
+    assert not (ds.input_map(other, rng) == 7).all()
+    assert ds[0]["cond"].shape[0] == 12

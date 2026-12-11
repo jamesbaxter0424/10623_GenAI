@@ -64,6 +64,121 @@ python -m common.stage1_input --pred_dir <generated>/nyc_c3_test1000 --out out/s
 STAGE1="nyc_c3" bash raster_diffusion/run.sh TEST            # same for the other two folders
 ```
 
+## Raster diffusion, option 2: the six block numbers (Nov 26–27, trained)
+
+**Result.** Fine-tuned from `rd_full/best.pt` on the A10G for 6.0 h (51,582 steps, stopped by the time cap while still improving);
+best val200 0.137 (rd_full 0.153). Test1000 (`results/diffusion_num_*`, checkpoint `out/rd_num/best.pt`, sha256 4f91d20d…):
+
+| Input map | Model | Mean score | Count error | Area WD | Width WD | Height WD | Height step WD | Touching error | Map IoU | Buildings (real 31,874) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Real map | Raster | 0.188 | 0.455 | 0.275 | 0.152 | 0.076 | 0.214 | 0.216 | 0.885 | 39,192 |
+| Real map | Raster + numbers | **0.166** | **0.402** | **0.259** | **0.140** | **0.071** | **0.171** | **0.187** | **0.901** | 38,324 |
+| Stage-1 (3) + guidance | Raster | 0.391 | **1.679** | **0.456** | **0.187** | 0.093 | 0.251 | 0.311 | 0.846 | 47,324 |
+| Stage-1 (3) + guidance | Raster + numbers | **0.388** | 1.719 | 0.460 | 0.189 | **0.051** | **0.240** | **0.301** | **0.854** | 47,286 |
+
+With the real map every measure improves. With stage-1 maps the height error almost halves (0.093 → 0.051, better than the old
+model on the real map): the numbers correct heights that stage 1 drew too low (the height class then agrees less with the stage-1 map,
+0.871 → 0.818, as intended). The number of buildings does not change, so the mean score barely moves; that is the job of option 1.
+
+**Option 1 on top (Nov 27): fine-tuning on real stage-1 maps did not help.** Stage 1 (3) + guidance drew 4,000 training windows
+(7,528 training blocks; `raster_diffusion/stage1_train.py`), the raster model + numbers was fine-tuned with them (probability 0.5,
+otherwise the real map with synthetic noise) and checkpoints were chosen on stage-1 maps of 192 val200 blocks. Val: start 0.454,
+best 0.442 at step 7,500, stopped after 8 validations without improvement (27,500 steps, 3.2 h). Test1000:
+
+| Input map | Model | Mean score | Count error | Area WD | Width WD | Height WD | Height step WD | Map IoU | Buildings |
+|---|---|---|---|---|---|---|---|---|---|
+| Real map | Raster + numbers | **0.166** | **0.402** | **0.259** | **0.140** | 0.071 | **0.171** | **0.901** | 38,324 |
+| Real map | + stage-1 fine-tuning | 0.198 | 0.481 | 0.340 | 0.163 | **0.057** | 0.203 | 0.869 | 40,072 |
+| Stage-1 (3) + guidance | Raster + numbers | **0.388** | 1.719 | **0.460** | **0.189** | **0.051** | **0.240** | **0.854** | 47,286 |
+| Stage-1 (3) + guidance | + stage-1 fine-tuning | 0.406 | **1.492** | 0.566 | 0.268 | 0.057 | 0.261 | 0.689 | 48,682 |
+
+The model learns to draw buildings where stage 1 put none (the real buildings are there), so it follows the map less
+(IoU 0.854 → 0.689) and splits even more. **Raster + numbers (`out/rd_num/best.pt`) stays the final stage-2 model.**
+Logs and scripts in `../progress/stage2_design/option1/`.
+
+Figures of the best pipeline (stage 1 (3) + guidance → raster + numbers) against the original one on 7 test blocks:
+`../progress/stage2_design/test1000/fig3_best_pipeline_2d.png` and `fig4_best_pipeline_3d.png` (script `fig_best_pipeline.py`, CPU).
+Without guidance: `fig6_noguidance_pipeline_2d.png`, `fig7_noguidance_pipeline_3d.png`; every option per block: `options/block_<row>.png`
+(`fig_options.py`); 12 random blocks with buildings under 60 m2 in red: `fig8_final_random_blocks.png`; the 4 samples of 3 blocks:
+`fig9_final_four_samples.png` (`fig_samples.py`).
+
+**Option "wall weight" (Nov 28): the extra splits come from the loss, not from stage 1.** On the real map, raster + numbers splits
+4,381 real buildings into 6,789 extra pieces (2,739 pieces lie outside real buildings, 1,043 real buildings are merged). The distance
+channel had 5x loss weight within 1.5 m of a wall (`w_wall: 4.0`), so missing a wall cost much more than drawing a false one.
+Fine-tuned from `rd_num/best.pt` with `w_wall=1.0` (2x) for 2.9 h (25,000 steps, stopped by patience; best val200 0.091 against 0.137).
+Checkpoint `out/rd_wall1p0/best.pt`; script `../progress/stage2_design/option_wall/rd_wall.sh`. Test1000:
+
+| Input map | Method | Mean score | Count error | Area WD | Width WD | Length WD | Height WD | Height step WD | Touching error | Map IoU | Buildings (real 31,874) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Real map | Rule | 0.215 | 0.329 | 0.118 | 0.394 | — | 0.086 | 0.379 | 0.269 | 0.858 | 32,396 |
+| Real map | Raster + numbers | 0.166 | 0.402 | 0.259 | 0.140 | 0.143 | 0.071 | 0.171 | 0.187 | 0.901 | 38,324 |
+| Real map | **+ wall weight 2x** | **0.110** | **0.216** | **0.095** | **0.140** | **0.054** | **0.053** | **0.135** | **0.150** | **0.911** | 34,068 |
+| Stage-1 (3) + guidance | Rule | 0.346 | **1.126** | **0.210** | 0.402 | — | 0.172 | 0.356 | 0.330 | 0.830 | 36,390 |
+| Stage-1 (3) + guidance | Raster + numbers | 0.388 | 1.719 | 0.460 | 0.189 | — | **0.051** | 0.240 | 0.301 | 0.854 | 47,286 |
+| Stage-1 (3) + guidance | **+ wall weight 2x** | **0.288** | 1.231 | 0.265 | **0.116** | 0.176 | 0.066 | **0.214** | **0.276** | **0.862** | 40,424 |
+
+With the real map it beats the rule on every measure; with the stage-1 maps it now beats the rule on the mean score (0.288 vs 0.346)
+but still not on count and area. On the real map, false splits halve (6,789 → 3,560 extra pieces) while merged real buildings rise
+(1,043 → 1,621): rows of very narrow houses are now sometimes merged. **This is now the final stage-2 model.** Figures:
+`fig10/11_wall_real_map*.png`, `fig12/13_wall_stage1_map*.png`; every option per block in `options/` (`fig_wall.py`, `fig_options.py`).
+The block outlines in the earlier figures were drawn upside down; fixed Nov 29 in all figure scripts and the figures redrawn.
+
+**Wall-weight sweep and seeds (Dec 3–4): no extra wall weight is best; `rd_wall0p0` is now the final stage-2 model.**
+Same fine-tune as `rd_wall1p0` (from `rd_num/best.pt`, lr 1e-4, patience 8) with `w_wall=0.0` (1x, no extra weight) and
+`w_wall=2.0` (3x); script `~/stage2_test/exp_dec2.sh` on the A10G. 1x stopped after 2.6 h (best at step 20,000), 3x after 2.9 h.
+Every step down is better on val200 and on test1000, so the choice is made on validation:
+
+| Wall weight | val200 | Real map | Stage-1 (3) + guidance | Buildings, real map (real 31,874) |
+|---|---|---|---|---|
+| 5x (`rd_num`) | 0.137 | 0.166 | 0.388 | 38,324 |
+| 3x (`rd_wall2p0`) | 0.105 | 0.128 | 0.322 | 35,666 |
+| 2x (`rd_wall1p0`) | 0.091 | 0.110 | 0.288 | 34,068 |
+| **1x (`rd_wall0p0`)** | **0.080** | **0.097** | **0.257** | 31,969 |
+
+| Input map | Wall weight | Mean score | Count error | Area WD | Width WD | Length WD | Height WD | Height step WD | Touching error | Map IoU | Buildings |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Real map | 3x | 0.128 | 0.281 | 0.152 | 0.129 | 0.078 | 0.053 | 0.158 | 0.163 | 0.910 | 35,666 |
+| Real map | **1x** | **0.097** | **0.163** | **0.022** | 0.173 | **0.046** | 0.053 | 0.136 | **0.140** | **0.913** | 31,969 |
+| Stage-1 (3) + guidance | 3x | 0.322 | 1.379 | 0.341 | 0.138 | 0.221 | 0.059 | 0.239 | 0.283 | 0.862 | 43,084 |
+| Stage-1 (3) + guidance | **1x** | **0.257** | **1.060** | **0.167** | 0.134 | **0.132** | 0.062 | 0.225 | **0.269** | **0.864** | 36,950 |
+
+1x is now better than the rule on the stage-1 maps on count (1.060 vs 1.126) and area (0.167 vs 0.210) as well. The one
+measure that gets worse is width WD on the real map (0.140 → 0.173): with no extra wall loss some narrow row houses are merged.
+2x on stage-1 maps without guidance (`nyc_c3`): 0.338 (42,437 buildings); 1x on the same maps is in `diffusion_rd_wall0p0_nyc_c3`.
+
+Seeds: each of the 4 samples per block scored alone (`seed_rd_wall{0p0,1p0}_{oracle,nyc_c3g3p0}_s{0-3}`, script
+`~/stage2_test/split_seeds.py`). 1x: 0.097 ± 0.001 on the real map, 0.257 ± 0.005 with guidance (2x: 0.110 ± 0.001, 0.288 ± 0.004).
+Figures redrawn with 1x: `../progress/poster/stage2_compare.png`, `stage2_dist.png` (block 10706: 9 buildings, real 10), `final3d_*.png`.
+
+Where the extra buildings come from (test1000, sample 0): widths match the real ones (median 6.0 m vs 6.2 m; under 4 m 8.0% vs 6.8%),
+but buildings under 60 m2 are 42% of the output against 24% of the real buildings, at the same total area. So the excess is small
+pieces (rear parts split off, row ends, stage-1 specks), not narrow ones.
+
+
+Stage 1 gets six numbers per block (coverage, FAR, median floors, residential share, area, unreliable flag); stage 2 so far
+only saw the map that stage 1 drew. With `--set numbers=true` the raster model also gets them (`raster_diffusion/numbers.py`,
+same formula as stage 1, read from `blocks.parquet` of `NYC_DATA`). They are added to the time embedding through a small
+MLP whose last layer starts at zero, so fine-tuning with `--set init=out/rd_full/best.pt` starts exactly at the current model
+(checked: same 38 buildings on a val200 block). Old checkpoints load unchanged (`numbers` defaults to false). Tests: 24 pass.
+
+```bash
+NYC_DATA=<city> python -m raster_diffusion.train --name rd_num --subset train   --set numbers=true init=out/rd_full/best.pt lr=0.0001 patience=8
+```
+
+## Inference flow (raster diffusion, as run for test1000)
+
+| Step | Command | Output | Time (A10G) |
+|---|---|---|---|
+| 1. Stage-1 maps to blocks | `python -m common.stage1_input --pred_dir <generated>/nyc_c3_test1000 --out out/stage1/nyc_c3.pkl` | one 4 m map per test block | seconds |
+| 2. Generate buildings | `python -m raster_diffusion.generate --ckpt out/rd_full/best.pt --core 0.75 [--input out/stage1/nyc_c3.pkl] --out <pred>.jsonl` | one line per block: polygon (WKT) + height per building | about 58 min per 1,000 blocks |
+| 3. Score | `python -m common.evaluate --pred <pred>.jsonl --name <name> [--input out/stage1/nyc_c3.pkl]` | `results/<name>/summary.md` | about 2 min |
+| 4. Figures | `python ../progress/stage2_design/test1000/fig_test1000.py` (CPU) | `../progress/stage2_design/test1000/fig1_blocks_2d.png`, `fig2_blocks_3d.png` | under 1 min |
+
+Inside step 2, per block: crop and rotate the block to its long axis at 1 m, build the 12-channel condition, run DDIM 50 steps
+to get the building mask, distance to own wall and height, take seeds where the distance is at least 0.75 m, grow them with
+a watershed into one polygon per building, and give each building the median predicted height. Without `--input` the real
+map is used. Coordinates are local to the block window; city coordinates: `X = 562176 + 4*c0 + x`, `Y = 4530688 - 4*r0 - y` (EPSG:32618).
+
 ## Final table
 
 ```bash
@@ -95,4 +210,47 @@ Gate B (Nov 25, 2,000 blocks, val200, real map; full table in `../progress/stage
 | Set diffusion | 0.175 (first version 0.216) | 4 of 5 | the first version diverged after 23,000 steps; the fix ran 60,000 steps without diverging |
 | GlobalMapper + map | 0.363 (gaussian head 0.366) | 1 of 5 | weak: follows the map poorly (IoU 0.39), score flat from step 6,000 |
 
-Gate C has **not** been run.
+Gate C: raster diffusion done (Nov 26), best val200 score 0.153 at step 40,000, stopped at step 60,000 after 8 validations
+without improvement (GH200 1.70 h, then A10G 0.89 h). GlobalMapper + map and set diffusion: running with Chenyue and Daehong.
+
+Test1000 (Nov 26, A10G, 1,000 blocks, `results/{diffusion,rule}_{oracle,nyc_c3}`, `results/real_test1000`; raster split threshold `--core 0.75`, chosen on val200):
+
+| Input map | Method | Mean score | Count error | Area WD | Width WD | Height WD | Height step WD | Touching error | Map IoU | Buildings (real 31,874) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Real map | Rule | 0.215 | **0.329** | **0.118** | 0.394 | 0.086 | 0.379 | 0.269 | 0.858 | 32,396 |
+| Real map | Raster diffusion | **0.188** | 0.455 | 0.275 | **0.152** | **0.076** | **0.214** | **0.216** | **0.885** | 39,192 |
+| Stage-1 (3) map | Rule | **0.390** | **1.497** | **0.236** | 0.396 | 0.172 | 0.323 | 0.319 | 0.825 | 38,535 |
+| Stage-1 (3) map | Raster diffusion | 0.459 | 2.127 | 0.504 | **0.228** | **0.108** | **0.232** | **0.302** | **0.832** | 49,443 |
+
+With the real map, raster diffusion beats the rule on the mean score and on width, height, height step and touching.
+With stage-1 maps it loses on the mean score: it splits the noisier map into too many small buildings (median 46 per block
+against 29 real), which drives up count and area errors. Width, height and touching stay better than the rule. The training
+noise (`common/noise.py`) is hand-set and does not cover the errors of the stage-1 maps well enough.
+
+With the stage-1 (3) maps generated with classifier-free guidance w = 3 (`out/stage1/nyc_c3g3p0.pkl`, Nov 26, same checkpoints):
+
+| Input map | Method | Mean score | Count error | Area WD | Width WD | Height WD | Height step WD | Touching error | Map IoU | Buildings (real 31,874) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Stage-1 (3) + guidance | Rule | **0.346** | **1.126** | **0.210** | 0.402 | 0.172 | 0.356 | 0.330 | 0.830 | 36,390 |
+| Stage-1 (3) + guidance | Raster diffusion | 0.391 | 1.679 | 0.456 | **0.187** | **0.093** | **0.251** | **0.311** | **0.846** | 47,324 |
+
+Both methods improve with the better maps (raster .459 → .391, rule .390 → .346); raster still splits too finely, so the gap to the rule stays.
+
+## GlobalMapper + map, test1000 (baseline, Chenyue; Dec 4)
+
+Chenyue's final model (`gm_full/best.pt`, 97,500 steps, 2.2 h on an A100, best val200 score 0.296, temperature 1.0 chosen
+on val200), 4 samples per block, trimmed. Real map and stage-1 (3) without guidance were run by Chenyue (Nov 27); stage-1 (3)
+with guidance (w = 3) was added on Dec 4 with the same weights and settings (AWS A10G, `globalmapper_map.generate --temperature 1.0
+--input out/stage1/nyc_c3g3p0.pkl`). Results: `results/globalmapper_{oracle,oracle_raw,nyc_c3,nyc_c3g3p0}`; predictions in
+`out/gm_full/` (not in git).
+
+| Input map | Mean score | Count error | Area WD | Width WD | Height WD | Height step WD | Touching error | Map IoU | Buildings (real 31,874) |
+|---|---|---|---|---|---|---|---|---|---|
+| Real map | 0.338 | 0.259 | 0.253 | 0.135 | 0.151 | 1.072 | 0.261 | 0.425 | 32,956 |
+| Stage-1 (3) map | 0.535 | 1.403 | 0.410 | 0.203 | 0.304 | 1.069 | 0.292 | 0.401 | 39,658 |
+| Stage-1 (3) + guidance | 0.488 | 1.094 | 0.373 | 0.174 | 0.288 | 1.087 | 0.295 | 0.408 | 37,576 |
+
+Guidance helps GlobalMapper too (.535 → .488), but it stays the weakest method on every input (with guidance: rule .346, raster
+diffusion with wall weight 1x .257). It follows the map poorly (IoU about 0.41 against 0.83-0.86) and its heights are far off;
+the frozen decoder caps it at about 0.18 even with perfect latent codes. Without trimming (`globalmapper_oracle_raw`) the real-map
+score is 0.277 but buildings overlap (overlap 0.096).

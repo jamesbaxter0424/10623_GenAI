@@ -59,14 +59,26 @@ def pad_cond(cond):
 class Blocks(Dataset):
     def __init__(self, recs, cfg):
         self.recs, self.cfg = recs, cfg
+        self.s1 = {}
+        if cfg.get("stage1_train"):                          # option 1: real stage-1 maps of training blocks
+            import pickle
+            with open(cfg["stage1_train"], "rb") as f:
+                self.s1 = pickle.load(f)
 
     def __len__(self):
         return len(self.recs)
 
+    def input_map(self, r, rng):
+        """Stage-1 map (probability p_stage1, if the block has one), else the real map with synthetic noise."""
+        cfg, m = self.cfg, self.s1.get(r["row"])
+        if m is not None and rng.random() < cfg.get("p_stage1", 0.5):
+            return m[int(rng.integers(len(m)))]
+        return corrupt(r["cls4"], r["inside"], rng) if cfg["noise"] else r["cls4"]
+
     def __getitem__(self, i):
         r, cfg = self.recs[i], self.cfg
         rng = np.random.default_rng(np.random.randint(2 ** 31))
-        cls4 = corrupt(r["cls4"], r["inside"], rng) if cfg["noise"] else r["cls4"]
+        cls4 = self.input_map(r, rng)
         f = RasterFrame(r["inside"])
         cond = f.cond(cls4, r["inside"])
         target = encode(f.labels(polys(r)), r["height"], cfg)
@@ -92,4 +104,8 @@ class Blocks(Dataset):
             for ax in (1, 2):
                 if rng.random() < 0.5:
                     C3, T3, W3 = (np.flip(a, ax) for a in (C3, T3, W3))
-        return {k: torch.from_numpy(a.copy()) for k, a in (("cond", C3), ("x0", T3), ("w", W3))}
+        out = {k: torch.from_numpy(a.copy()) for k, a in (("cond", C3), ("x0", T3), ("w", W3))}
+        if cfg.get("numbers", False):
+            from .numbers import numbers
+            out["num"] = torch.from_numpy(numbers(r["row"]).copy())
+        return out

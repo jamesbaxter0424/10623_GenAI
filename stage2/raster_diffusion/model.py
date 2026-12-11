@@ -51,11 +51,18 @@ class Attention(nn.Module):
 
 
 class UNet(nn.Module):
-    def __init__(self, base=64, mults=(1, 2, 3, 4), blocks=2, dropout=0.0):
+    def __init__(self, base=64, mults=(1, 2, 3, 4), blocks=2, dropout=0.0, numbers=0):
         super().__init__()
         emb = base * 4
         self.base = base
         self.time = nn.Sequential(nn.Linear(base, emb), nn.SiLU(), nn.Linear(emb, emb))
+        # option 2: block numbers added to the time embedding (reaches every residual block); the last
+        # layer starts at zero, so a model initialised from a checkpoint without numbers starts unchanged
+        self.num = None
+        if numbers:
+            self.num = nn.Sequential(nn.Linear(numbers, emb), nn.SiLU(), nn.Linear(emb, emb))
+            nn.init.zeros_(self.num[-1].weight)
+            nn.init.zeros_(self.num[-1].bias)
         self.inp = nn.Conv2d(OUT + COND_CHANNELS, base, 3, padding=1)
         ch, skips = base, [base]
         self.down = nn.ModuleList()
@@ -79,8 +86,10 @@ class UNet(nn.Module):
         nn.init.zeros_(self.out[-1].weight)
         nn.init.zeros_(self.out[-1].bias)
 
-    def forward(self, x, t, cond):
+    def forward(self, x, t, cond, num=None):
         e = self.time(time_embedding(t, self.base))
+        if self.num is not None:
+            e = e + self.num(num.to(e.dtype))
         h = self.inp(torch.cat([x, cond], 1))
         hs = [h]
         for m in self.down:
@@ -96,4 +105,18 @@ class UNet(nn.Module):
 
 
 def build(cfg):
-    return UNet(cfg["base"], tuple(cfg["mults"]), cfg["blocks"], cfg["dropout"])
+    from .numbers import N_NUM
+    return UNet(cfg["base"], tuple(cfg["mults"]), cfg["blocks"], cfg["dropout"],
+                N_NUM if cfg.get("numbers", False) else 0)
+
+
+def init_from(model, path):
+    """Start from another checkpoint (EMA weights). Only the block-number layers may be missing."""
+    import torch
+    k = torch.load(path, map_location="cpu", weights_only=False)
+    missing, unexpected = model.load_state_dict(k["ema"] if "ema" in k else k["model"], strict=False)
+    bad = [m for m in missing if not m.startswith("num.")] + list(unexpected)
+    if bad:
+        raise RuntimeError(f"init_from {path}: unexpected parameter names {bad[:5]}")
+    print(f"initialised from {path} (step {k.get('step')}); new layers: {missing}", flush=True)
+    return model
