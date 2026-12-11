@@ -153,7 +153,7 @@ For the figure to send back, choose blocks with `--rows <row> <row> ...` (the `r
 it by `count_err` to find failures) and `--n 6` for six random ones.
 
 Do buildings follow the map? Do they line up along the street? Do neighbours touch? Expect gaps and overlaps; the 2,000-block
-pilot is shown in `../progress/stage2_design/gateB/fig1_random_blocks_a.png`.
+pilot is shown in `../../archive/progress/stage2_design/gateB/fig1_random_blocks_a.png`.
 
 **Step 5. Test, once** (about 15 minutes), with your temperature:
 
@@ -205,4 +205,4 @@ Pack these and send them to James (shared folder):
 Not needed to run the steps. Gate A (8 blocks): 0.177, pass. Gate B (2,000 blocks, Nov 25): `codes` 0.363, `gaussian` 0.366, rule
 baseline 0.202; only the width is better than the rule, map IoU 0.39. The gaussian head clearly overfits (training MSE of the
 latent falls to 0.01, validation score best at step 3,000). An earlier short test found temperature 0.5 slightly worse than 1.0.
-Details: `../progress/stage2_design/gateB/RESULTS.md`.
+Details: `../../archive/progress/stage2_design/gateB/RESULTS.md`.

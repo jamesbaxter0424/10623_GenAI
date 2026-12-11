@@ -56,7 +56,7 @@ a penalty on overlapping boxes.
 - **Gate B, after the fix** (James, Nov 25, 60,000 steps, 2.75 h): best score 0.175 at step 57,500, better than the rule in 4 of 5
   metrics, loss still falling (0.30). On the pilot data `total` fell below 0.5 after about 11,000 steps; on all
   blocks nobody has run it yet. Weak point: the share of touching buildings (error 0.316, rule 0.150).
-  Details: `../progress/stage2_design/gateB/RESULTS.md`.
+  Details: `../../archive/progress/stage2_design/gateB/RESULTS.md`.
 
 ## 3. Setup (once)
 
@@ -128,7 +128,7 @@ For the figure to send back, choose blocks with `--rows <row> <row> ...` (the `r
 it by `count_err` to find failures) and `--n 6` for six random ones.
 
 Expect clean rectangles and small gaps between attached houses; L-shaped buildings cannot be drawn by rectangles. The 2,000-block
-pilot is shown in `../progress/stage2_design/gateB/fig1_random_blocks_a.png`.
+pilot is shown in `../../archive/progress/stage2_design/gateB/fig1_random_blocks_a.png`.
 
 **Step 4. Test, once** (a few minutes):
 

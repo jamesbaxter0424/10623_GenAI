@@ -31,8 +31,8 @@ The real map of the test window with the target blocks masked, nothing else.
 ## Running (AWS, conda env `citydreamer`)
 
 ```bash
-bash baselines/citydreamer/setup_citydreamer.sh   # clone repo, env, check checkpoint
-cd baselines/citydreamer
+bash stage1/baselines/citydreamer/setup_citydreamer.sh   # clone repo, env, check checkpoint
+cd stage1/baselines/citydreamer
 python run_citydreamer.py --selftest                          # conversion round trip, no model
 python run_citydreamer.py --check_model --sids 43146 --device cpu   # load weights, encode/decode only
 python run_citydreamer.py --sids 43146,5626 --viz 2 --out ~/genai-final/generated/citydreamer_try
