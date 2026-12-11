@@ -5,7 +5,7 @@ per class (config/data.fit_floors). Definitions follow the target table of the d
   coverage   = building cells / block cells                 (Text-to-City density error, L1)
   FAR        = sum of floors over building cells / block cells
   height     = area-weighted median floors class of the building cells, as median_floors
-               in nyc-massing-data/03_blocks.py (one cell = equal area)
+               in dataset/03_blocks.py (one cell = equal area)
   res share  = residential floor area / total floor area, as ResArea / BldgArea in PLUTO
 """
 import numpy as np

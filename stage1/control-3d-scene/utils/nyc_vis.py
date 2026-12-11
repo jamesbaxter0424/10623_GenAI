@@ -1,7 +1,7 @@
 """Figures for the NYC baseline: class maps, graphs, and generated samples."""
 import numpy as np
 
-# Same palette as nyc-massing-data/qa (street, open, res 1-2..13+, non-res 1-2..13+)
+# Same palette as dataset/qa (street, open, res 1-2..13+, non-res 1-2..13+)
 COLORS = np.array([
     [217, 217, 214], [212, 230, 205],
     [189, 215, 245], [107, 165, 232], [37, 106, 196], [10, 46, 107],

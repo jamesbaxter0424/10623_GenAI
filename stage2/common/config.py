@@ -5,8 +5,8 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))        # stage2/
 REPO = os.path.dirname(ROOT)
-CITY = os.environ.get("NYC_DATA", os.path.join(REPO, "nyc-massing-data", "data", "processed", "city"))
-BLDG = os.environ.get("NYC_BLDG", os.path.join(REPO, "nyc-massing-data", "data", "interim"))
+CITY = os.environ.get("NYC_DATA", os.path.join(REPO, "dataset", "data", "processed", "city"))
+BLDG = os.environ.get("NYC_BLDG", os.path.join(REPO, "dataset", "data", "interim"))
 DATA = os.environ.get("STAGE2_DATA", os.path.join(ROOT, "data"))          # built by make_data.py
 OUT = os.environ.get("STAGE2_OUT", os.path.join(ROOT, "out"))             # checkpoints, predictions
 RESULTS = os.path.join(ROOT, "results")                                   # score tables (in git)
